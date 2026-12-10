@@ -32,7 +32,7 @@ object MeteorShowers {
             if (Math.random() > chance) return
             val intensity = when (month) { 1 -> 2f; 4 -> 3f; 7 -> 1.5f; 10 -> 2.5f; else -> 1f }
             try {
-                MeteorSwarmManager.getInstance().spawnShower(sol, intensity, MeteorSwarmManager.MeteroidShowerType.ASTEROID)
+                MeteorSwarmManager.getInstance().spawnShower(sol, intensity, MeteorSwarmManager.MeteroidShowerType.ASTEROID, true)
                 log.info("[SolRenewed] Meteor shower over Sol (month $month, intensity $intensity)")
             } catch (t: Throwable) {
                 log.error("[SolRenewed] Meteor shower failed", t)

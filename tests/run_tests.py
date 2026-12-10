@@ -15,7 +15,7 @@ output.mkdir(parents=True, exist_ok=True)
 classpath = os.pathsep.join(map(str, [
     root / "jars" / "SolRenewed.jar",
     game / "starsector-core" / "*",
-    game / "mods" / "LazyLib-3.0.0" / "jars" / "internal" / "Kotlin-Runtime.jar",
+    next((game / "mods").glob("LazyLib*/jars/internal/Kotlin-Runtime.jar")),
 ]))
 tests = sorted((root / "tests").glob("*Test.java"))
 subprocess.run([
