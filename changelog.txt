@@ -1,3 +1,7 @@
+Version 1.5.2 (2026-12-11)
+- Sol's planets now use vanilla planet types, also with Unknown Skies: Earth is a Terran world (was Terrestrial), Jupiter and Saturn are Gas Giants, Uranus and Neptune are Ice Giants (were Frozen worlds). Mods that read the planet type, such as Landlordsector, now see Earth as Terran.
+- Existing saves get the new types on load; the planets keep their Sol pictures.
+
 Version 1.5.1 (2026-12-10)
 - Now lists Starsector 0.98.5a-RC10 as its game version.
 - Meteor showers over Sol happen again with Industrial Evolution 5.

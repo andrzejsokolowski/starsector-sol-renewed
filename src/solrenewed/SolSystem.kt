@@ -159,20 +159,8 @@ object SolSystem {
     }
 
     private fun earth(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val type = if (ModCheck.hasUS) "US_continent" else "terran"
-        val e = Uni.planet(sys, star, "sr_earth", "Earth", type, 90f, 200f, 3800f, 230f)
-        (e.spec as? PlanetSpec)?.name = "Terrestrial"
-        e.spec.setTexture(sprite("planets", "sr_earth"))
-        e.spec.setCloudTexture(sprite("clouds", "sr_clouds_earth"))
-        e.spec.setAtmosphereColor(Color(50, 150, 255, 150))
-        e.spec.setAtmosphereThickness(1.0f)
-        e.spec.setAtmosphereThicknessMin(10.0f)
-        e.spec.setCloudColor(Color(230, 240, 250, 180))
-        e.spec.setIconColor(Color(155, 185, 255, 255))
-        e.spec.setCloudRotation(-2.5f)
-        e.spec.setTilt(-23.4f)
-        e.spec.setRotation(6.0f)
-        e.applySpecChanges()
+        val e = Uni.planet(sys, star, "sr_earth", "Earth", VANILLA_TYPES.getValue("sr_earth"), 90f, 200f, 3800f, 230f)
+        styleEarth(e)
         e.customDescriptionId = "sr_earth"
         val em = Uni.market(e, "neutral", "habitable", "farmland_poor", "mild_climate", "pollution", "decivilized_subpop",
             "ore_ultrarich", "organics_plentiful", "ruins_vast")
@@ -219,18 +207,9 @@ object SolSystem {
     }
 
     private fun jupiter(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val type = if (ModCheck.hasUS) "US_gas_giant" else "gas_giant"
-        val j = Uni.planet(sys, star, "sr_jupiter", "Jupiter", type, 150f, 540f, 7500f, 500f)
+        val j = Uni.planet(sys, star, "sr_jupiter", "Jupiter", VANILLA_TYPES.getValue("sr_jupiter"), 150f, 540f, 7500f, 500f)
         j.customDescriptionId = "sr_jupiter"
-        j.spec.setTexture(sprite("planets", "sr_jupiter"))
-        j.spec.setCloudTexture(sprite("clouds", "sr_clouds_giant"))
-        j.spec.setAtmosphereThickness(1.0f)
-        j.spec.setAtmosphereThicknessMin(10.0f)
-        j.spec.setCloudColor(Color(120, 150, 180, 100))
-        j.spec.setCloudRotation(-43.3f)
-        j.spec.setTilt(-3.1f)
-        j.spec.setRotation(14.6f)
-        j.applySpecChanges()
+        styleJupiter(j)
         j.addTag(Tags.NOT_RANDOM_MISSION_TARGET)
         val jm = Uni.market(j, "neutral", "dense_atmosphere", "high_gravity", "extreme_weather", "volatiles_plentiful", "ruins_extensive", "meteor_impacts")
         ModCheck.cond(jm, "US", "US_base", "US_floating")
@@ -296,19 +275,9 @@ object SolSystem {
     }
 
     private fun saturn(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val type = if (ModCheck.hasUS) "US_gas_giantB" else "gas_giant"
-        val s = Uni.planet(sys, star, "sr_saturn", "Saturn", type, 300f, 480f, 10600f, 730f)
+        val s = Uni.planet(sys, star, "sr_saturn", "Saturn", VANILLA_TYPES.getValue("sr_saturn"), 300f, 480f, 10600f, 730f)
         s.customDescriptionId = "sr_saturn"
-        s.spec.setTexture(sprite("planets", "sr_saturn"))
-        s.spec.setCloudTexture(sprite("clouds", "sr_clouds_giant"))
-        s.spec.setCloudColor(Color(180, 160, 140, 15))
-        s.spec.setIconColor(Color(220, 200, 170, 150))
-        s.spec.setTilt(-26.7f)
-        s.spec.setRotation(13.3f)
-        s.spec.setAtmosphereColor(Color(220, 200, 170, 50))
-        s.spec.setAtmosphereThickness(1.0f)
-        s.spec.setAtmosphereThicknessMin(5.0f)
-        s.applySpecChanges()
+        styleSaturn(s)
         val sm = Uni.market(s, "neutral", "ruins_extensive", "volatiles_plentiful", "extreme_weather", "dense_atmosphere", "high_gravity")
         ModCheck.cond(sm, "US", "US_floating", "US_fluorescent")
         ModCheck.cond(sm, "assortment_of_things", "rat_ancient_fuel_hub")
@@ -338,21 +307,9 @@ object SolSystem {
     }
 
     private fun uranus(sys: StarSystemAPI, star: PlanetAPI): PlanetAPI {
-        val type = if (ModCheck.hasUS) "US_iceA" else "gas_giant"
-        val u = Uni.planet(sys, star, "sr_uranus", "Uranus", type, 0f, 290f, 12700f, 980f)
+        val u = Uni.planet(sys, star, "sr_uranus", "Uranus", VANILLA_TYPES.getValue("sr_uranus"), 0f, 290f, 12700f, 980f)
         u.customDescriptionId = "sr_uranus"
-        u.spec.setTexture(sprite("planets", "sr_uranus"))
-        u.spec.setCloudTexture(sprite("clouds", "sr_clouds_swept"))
-        u.spec.setCloudColor(Color(240, 120, 250, 30))
-        u.spec.setAtmosphereColor(Color(250, 120, 250, 15))
-        u.spec.setAtmosphereThickness(0.2f)
-        u.spec.setAtmosphereThicknessMin(2.0f)
-        u.spec.setIconColor(Color(150, 170, 180, 255))
-        u.spec.setTilt(82.2f)
-        u.spec.setRotation(16.7f)
-        u.spec.setGlowColor(Color(150, 170, 180, 255))
-        u.spec.setUseReverseLightForGlow(true)
-        u.applySpecChanges()
+        styleUranus(u)
         val um = Uni.market(u, "neutral", "poor_light", "extreme_weather", "dense_atmosphere", "toxic_atmosphere", "very_cold", "high_gravity",
             "volatiles_abundant")
         ModCheck.cond(um, "US", "US_cryosanctum")
@@ -361,20 +318,9 @@ object SolSystem {
     }
 
     private fun neptune(sys: StarSystemAPI, star: PlanetAPI): PlanetAPI {
-        val type = if (ModCheck.hasUS) "US_iceB" else "gas_giant"
-        val n = Uni.planet(sys, star, "sr_neptune", "Neptune", type, 60f, 280f, 14000f, 1160f)
+        val n = Uni.planet(sys, star, "sr_neptune", "Neptune", VANILLA_TYPES.getValue("sr_neptune"), 60f, 280f, 14000f, 1160f)
         n.customDescriptionId = "sr_neptune"
-        n.spec.setTexture(sprite("planets", "sr_neptune"))
-        n.spec.setCloudTexture(sprite("clouds", "sr_clouds_swept"))
-        n.spec.setCloudColor(Color(130, 140, 150, 20))
-        n.spec.setTilt(-28.3f)
-        n.spec.setRotation(8.3f)
-        n.spec.setGlowColor(Color(255, 255, 255, 255))
-        n.spec.setAtmosphereThicknessMin(3.25f)
-        n.spec.setAtmosphereColor(Color(100, 150, 250, 100))
-        n.spec.setAtmosphereThickness(1.0f)
-        n.spec.setIconColor(Color(70, 70, 250, 255))
-        n.applySpecChanges()
+        styleNeptune(n)
         val nm = Uni.market(n, "neutral", "dark", "very_cold", "high_gravity", "extreme_weather", "dense_atmosphere",
             "volatiles_abundant")
         ModCheck.cond(nm, "US", "US_cryosanctum")
@@ -407,6 +353,122 @@ object SolSystem {
         ModCheck.mem(charon, "IndEvo", "\$IndEvo_ruinsIndustryId", "IndEvo_ResLab")
         p["charon"] = charon
         return pl
+    }
+
+    // ------------------------------------------------------------------ planet types
+
+    /**
+     * Vanilla planet types, with or without Unknown Skies (1.5.2). Other mods read the type id: Landlordsector read
+     * Unknown Skies' "US_continent" Earth as barren, and Unknown Skies named Jupiter an Ice Giant and Uranus and
+     * Neptune Frozen worlds that were not gas giants. The art stays Sol's own: the style functions below set it.
+     */
+    private val VANILLA_TYPES = linkedMapOf(
+        "sr_earth" to "terran",
+        "sr_jupiter" to "gas_giant",
+        "sr_saturn" to "gas_giant",
+        "sr_uranus" to "ice_giant",
+        "sr_neptune" to "ice_giant",
+    )
+
+    /**
+     * Gives Sol's planets in a save from before 1.5.2 their vanilla type and puts Sol's art back on them.
+     * Called on every game load; does nothing once the types match.
+     */
+    fun fixPlanetTypes(sys: StarSystemAPI) {
+        for ((id, type) in VANILLA_TYPES) {
+            val planet = sys.getEntityById(id) as? PlanetAPI ?: continue
+            if (planet.typeId == type) continue
+            val template = Global.getSettings().allPlanetSpecs.firstOrNull { it.planetType == type } ?: continue
+            val old = planet.typeId
+            planet.changeType(type, Random(0))
+            if (planet.typeId != type) {
+                log.warn("[SolRenewed] Could not change ${planet.name} from $old to $type")
+                continue
+            }
+            // changeType picks a random color, tilt and pitch; a new game uses the type's own values.
+            val spec = planet.spec
+            spec.setPlanetColor(template.planetColor)
+            spec.setAtmosphereColor(template.atmosphereColor)
+            spec.setCloudColor(template.cloudColor)
+            spec.setTilt(template.tilt)
+            spec.setPitch(template.pitch)
+            when (id) {
+                "sr_earth" -> styleEarth(planet)
+                "sr_jupiter" -> styleJupiter(planet)
+                "sr_saturn" -> styleSaturn(planet)
+                "sr_uranus" -> styleUranus(planet)
+                "sr_neptune" -> styleNeptune(planet)
+            }
+            log.info("[SolRenewed] ${planet.name}: planet type $old -> $type")
+        }
+    }
+
+    private fun styleEarth(e: PlanetAPI) {
+        e.spec.setTexture(sprite("planets", "sr_earth"))
+        e.spec.setCloudTexture(sprite("clouds", "sr_clouds_earth"))
+        e.spec.setAtmosphereColor(Color(50, 150, 255, 150))
+        e.spec.setAtmosphereThickness(1.0f)
+        e.spec.setAtmosphereThicknessMin(10.0f)
+        e.spec.setCloudColor(Color(230, 240, 250, 180))
+        e.spec.setIconColor(Color(155, 185, 255, 255))
+        e.spec.setCloudRotation(-2.5f)
+        e.spec.setTilt(-23.4f)
+        e.spec.setRotation(6.0f)
+        e.applySpecChanges()
+    }
+
+    private fun styleJupiter(j: PlanetAPI) {
+        j.spec.setTexture(sprite("planets", "sr_jupiter"))
+        j.spec.setCloudTexture(sprite("clouds", "sr_clouds_giant"))
+        j.spec.setAtmosphereThickness(1.0f)
+        j.spec.setAtmosphereThicknessMin(10.0f)
+        j.spec.setCloudColor(Color(120, 150, 180, 100))
+        j.spec.setCloudRotation(-43.3f)
+        j.spec.setTilt(-3.1f)
+        j.spec.setRotation(14.6f)
+        j.applySpecChanges()
+    }
+
+    private fun styleSaturn(s: PlanetAPI) {
+        s.spec.setTexture(sprite("planets", "sr_saturn"))
+        s.spec.setCloudTexture(sprite("clouds", "sr_clouds_giant"))
+        s.spec.setCloudColor(Color(180, 160, 140, 15))
+        s.spec.setIconColor(Color(220, 200, 170, 150))
+        s.spec.setTilt(-26.7f)
+        s.spec.setRotation(13.3f)
+        s.spec.setAtmosphereColor(Color(220, 200, 170, 50))
+        s.spec.setAtmosphereThickness(1.0f)
+        s.spec.setAtmosphereThicknessMin(5.0f)
+        s.applySpecChanges()
+    }
+
+    private fun styleUranus(u: PlanetAPI) {
+        u.spec.setTexture(sprite("planets", "sr_uranus"))
+        u.spec.setCloudTexture(sprite("clouds", "sr_clouds_swept"))
+        u.spec.setCloudColor(Color(240, 120, 250, 30))
+        u.spec.setAtmosphereColor(Color(250, 120, 250, 15))
+        u.spec.setAtmosphereThickness(0.2f)
+        u.spec.setAtmosphereThicknessMin(2.0f)
+        u.spec.setIconColor(Color(150, 170, 180, 255))
+        u.spec.setTilt(82.2f)
+        u.spec.setRotation(16.7f)
+        u.spec.setGlowColor(Color(150, 170, 180, 255))
+        u.spec.setUseReverseLightForGlow(true)
+        u.applySpecChanges()
+    }
+
+    private fun styleNeptune(n: PlanetAPI) {
+        n.spec.setTexture(sprite("planets", "sr_neptune"))
+        n.spec.setCloudTexture(sprite("clouds", "sr_clouds_swept"))
+        n.spec.setCloudColor(Color(130, 140, 150, 20))
+        n.spec.setTilt(-28.3f)
+        n.spec.setRotation(8.3f)
+        n.spec.setGlowColor(Color(255, 255, 255, 255))
+        n.spec.setAtmosphereThicknessMin(3.25f)
+        n.spec.setAtmosphereColor(Color(100, 150, 250, 100))
+        n.spec.setAtmosphereThickness(1.0f)
+        n.spec.setIconColor(Color(70, 70, 250, 255))
+        n.applySpecChanges()
     }
 
     // ------------------------------------------------------------------ dressing
