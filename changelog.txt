@@ -1,3 +1,7 @@
+Version 1.5.3 (2026-12-11)
+- Europa is now a Cryovolcanic world and Titan an Irradiated world. Both look the same as before.
+- Sol's planet types are set when Sol is created, so the new types show up in new games; older saves are no longer changed on load.
+
 Version 1.5.2 (2026-12-11)
 - Sol's planets now use vanilla planet types, also with Unknown Skies: Earth is a Terran world (was Terrestrial), Jupiter and Saturn are Gas Giants, Uranus and Neptune are Ice Giants (were Frozen worlds). Mods that read the planet type, such as Landlordsector, now see Earth as Terran.
 - Existing saves get the new types on load; the planets keep their Sol pictures.

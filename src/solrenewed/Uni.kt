@@ -40,6 +40,32 @@ object Uni {
         return p
     }
 
+    /**
+     * Gives [planet] the colors, atmosphere, clouds, glow, light and angles of a planet of [type], while it keeps its
+     * own type (its name and what other mods, such as Landlordsector, read). The caller then sets its own art and
+     * calls applySpecChanges(). Does nothing if the game has no such type.
+     */
+    fun lookLike(planet: PlanetAPI, type: String) {
+        val t = Global.getSettings().allPlanetSpecs.firstOrNull { it.planetType == type } ?: return
+        val s = planet.spec
+        s.setPlanetColor(t.planetColor)
+        s.setIconColor(t.iconColor)
+        s.setAtmosphereThickness(t.atmosphereThickness)
+        s.setAtmosphereThicknessMin(t.atmosphereThicknessMin)
+        s.setAtmosphereColor(t.atmosphereColor)
+        s.setCloudTexture(t.cloudTexture)
+        s.setCloudColor(t.cloudColor)
+        s.setCloudRotation(t.cloudRotation)
+        s.setGlowTexture(t.glowTexture)
+        s.setGlowColor(t.glowColor)
+        s.setUseReverseLightForGlow(t.isUseReverseLightForGlow)
+        s.setTilt(t.tilt)
+        s.setPitch(t.pitch)
+        s.setRotation(t.rotation)
+        val light = t.lightPosition
+        s.lightPosition.set(light.x, light.y, light.z)
+    }
+
     /** Gives a planet an uncolonized "conditions only" market with the listed conditions. */
     fun market(planet: PlanetAPI, factionId: String, vararg conditions: String): MarketAPI {
         val market = Global.getFactory().createMarket(planet.id + "_market", planet.name, 0)

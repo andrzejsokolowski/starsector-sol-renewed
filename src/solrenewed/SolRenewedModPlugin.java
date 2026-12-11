@@ -58,11 +58,6 @@ public class SolRenewedModPlugin extends BaseModPlugin {
         SolMusic.install();
         StarSystemAPI sol = SolSystem.INSTANCE.find();
         if (sol != null) {
-            try {
-                SolSystem.INSTANCE.fixPlanetTypes(sol);
-            } catch (Throwable t) {
-                log.error("[SolRenewed] Planet type fix failed", t);
-            }
             installSolRuntime(sol);
         } else if (SrSettings.INSTANCE.getSpawnSol()) {
             SolQuest.INSTANCE.install();

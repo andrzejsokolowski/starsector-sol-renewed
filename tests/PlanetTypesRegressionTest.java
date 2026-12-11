@@ -2,24 +2,22 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.PlanetSpecAPI;
-import com.fs.starfarer.api.campaign.StarSystemAPI;
-import solrenewed.SolSystem;
+import org.lwjgl.util.vector.Vector3f;
+import solrenewed.Uni;
 
 import java.awt.Color;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.function.BiFunction;
 
 /**
- * Checks the 1.5.2 load fix that gives Sol's planets vanilla types (Earth Terran, Jupiter and Saturn Gas Giant,
- * Uranus and Neptune Ice Giant) in saves made with Unknown Skies' types, against campaign API fakes, and that the
- * local game defines those types; does not start or modify a game.
+ * Checks Sol's planet types: the local game defines every type Sol uses under the name players see (1.5.2, 1.5.3),
+ * and Uni.lookLike gives Europa (Cryovolcanic) and Titan (Irradiated) the look of their old types (Rocky Ice, Toxic)
+ * against API fakes; does not start or modify a game.
  */
 public class PlanetTypesRegressionTest {
     private static int checks;
@@ -27,123 +25,93 @@ public class PlanetTypesRegressionTest {
     public static void main(String[] args) throws Exception {
         Path core = Path.of(Global.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         String planets = Files.readString(core.resolve("data/config/planets.json"));
-        check(planets.matches("(?s).*\"terran\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"Terran\".*"), "The game's terran type is named Terran");
-        check(planets.matches("(?s).*\"gas_giant\"\\s*:\\s*\\{[^}]*\"isGasGiant\"\\s*:\\s*true.*"), "The game's gas_giant type is a gas giant");
-        check(planets.matches("(?s).*\"ice_giant\"\\s*:\\s*\\{[^}]*\"isGasGiant\"\\s*:\\s*true.*"), "The game's ice_giant type is a gas giant");
-
-        List<PlanetSpecAPI> templates = new ArrayList<>();
-        for (String type : List.of("terran", "gas_giant", "ice_giant", "barren")) {
-            Map<String, Object> t = new HashMap<>();
-            t.put("PlanetType", type);
-            t.put("PlanetColor", new Color(255, 255, 255, 255));
-            t.put("AtmosphereColor", new Color(1, 2, 3, 4));
-            t.put("CloudColor", new Color(5, 6, 7, 8));
-            t.put("Tilt", 20f);
-            t.put("Pitch", 30f);
-            templates.add(spec(t));
+        Path source = Path.of("src/solrenewed/SolSystem.kt");
+        String sol = Files.readString(source);
+        String[][] used = {
+            {"sr_mercury", "barren-bombarded", "Barren-Bombarded"}, {"sr_venus", "toxic", "Toxic"},
+            {"sr_earth", "terran", "Terran"}, {"sr_luna", "barren", "Barren"}, {"sr_mars", "barren-desert", "Barren-Desert"},
+            {"sr_jupiter", "gas_giant", "Gas Giant"}, {"sr_io", "lava", "Volcanic"}, {"sr_europa", "cryovolcanic", "Cryovolcanic"},
+            {"sr_ganymede", "rocky_ice", "Rocky Ice"}, {"sr_callisto", "rocky_ice", "Rocky Ice"},
+            {"sr_saturn", "gas_giant", "Gas Giant"}, {"sr_titan", "irradiated", "Irradiated"},
+            {"sr_uranus", "ice_giant", "Ice Giant"}, {"sr_neptune", "ice_giant", "Ice Giant"},
+            {"sr_pluto", "frozen", "Frozen"}, {"sr_charon", "rocky_ice", "Rocky Ice"},
+        };
+        for (String[] u : used) {
+            check(sol.contains("\"" + u[0] + "\", ") && sol.matches("(?s).*\"" + u[0] + "\", \"[^\"]+\", \"" + u[1] + "\".*"),
+                u[0] + " is made as " + u[1]);
+            check(planets.matches("(?s).*\"" + u[1] + "\"\\s*:\\s*\\{\\s*(#[^\\n]*)?\\s*\"name\"\\s*:\\s*\"" + u[2] + "\".*"),
+                "The game names " + u[1] + " " + u[2]);
         }
+        check(!sol.matches("(?s).*Uni\\.planet\\([^)]*\"US_.*"), "No Unknown Skies planet types");
+
+        Map<String, Object> rocky = new HashMap<>();
+        rocky.put("PlanetType", "rocky_ice");
+        rocky.put("PlanetColor", new Color(255, 255, 255, 255));
+        rocky.put("IconColor", new Color(155, 155, 155, 255));
+        rocky.put("AtmosphereThickness", 0.25f);
+        rocky.put("AtmosphereThicknessMin", 12f);
+        rocky.put("AtmosphereColor", new Color(100, 100, 100, 155));
+        rocky.put("CloudTexture", null);
+        rocky.put("CloudColor", new Color(1, 1, 1, 1));
+        rocky.put("CloudRotation", 0f);
+        rocky.put("GlowTexture", null);
+        rocky.put("GlowColor", new Color(2, 2, 2, 2));
+        rocky.put("UseReverseLightForGlow", false);
+        rocky.put("Tilt", -20f);
+        rocky.put("Pitch", 0f);
+        rocky.put("Rotation", 3f);
+        rocky.put("LightPosition", new Vector3f(-10, -2, 1));
+        List<PlanetSpecAPI> templates = List.of(spec(rocky));
         Global.setSettings(fake(SettingsAPI.class, (name, a) -> {
             if (name.equals("getAllPlanetSpecs")) return templates;
-            if (name.equals("getSpriteName")) return "graphics/" + a[0] + "/" + a[1];
             throw unexpected(name);
         }));
 
-        Map<String, Map<String, Object>> state = new HashMap<>();
-        Map<String, PlanetAPI> entities = new HashMap<>();
-        String[][] old = {
-            {"sr_earth", "Earth", "US_continent"},
-            {"sr_jupiter", "Jupiter", "US_gas_giant"},
-            {"sr_saturn", "Saturn", "US_gas_giantB"},
-            {"sr_uranus", "Uranus", "US_iceA"},
-            {"sr_neptune", "Neptune", "US_iceB"},
-            {"sr_luna", "Luna", "barren"},
-        };
-        for (String[] p : old) {
-            Map<String, Object> s = new HashMap<>();
-            s.put("type", p[2]);
-            s.put("name", p[1]);
-            s.put("changes", 0);
-            Map<String, Object> sp = new HashMap<>();
-            sp.put("Texture", "graphics/planets/" + p[0].substring(3) + ".jpg");
-            s.put("spec", spec(sp));
-            state.put(p[0], s);
-            entities.put(p[0], planet(s));
-        }
-        StarSystemAPI sol = fake(StarSystemAPI.class, (name, a) -> {
-            if (name.equals("getEntityById")) return entities.get((String) a[0]);
+        // Europa as made from the cryovolcanic type: blue clouds, thin cyan air, its own light.
+        Map<String, Object> europa = new HashMap<>();
+        europa.put("PlanetType", "cryovolcanic");
+        europa.put("Name", "Cryovolcanic");
+        europa.put("CloudTexture", "graphics/planets/clouds_banded01.png");
+        europa.put("AtmosphereColor", new Color(130, 220, 230, 90));
+        europa.put("AtmosphereThickness", 0.08f);
+        europa.put("LightPosition", new Vector3f(-10, 1, 0));
+        PlanetSpecAPI europaSpec = spec(europa);
+        PlanetAPI planet = fake(PlanetAPI.class, (name, a) -> {
+            if (name.equals("getSpec")) return europaSpec;
             throw unexpected(name);
         });
 
-        SolSystem.INSTANCE.fixPlanetTypes(sol);
-        check("terran".equals(state.get("sr_earth").get("type")), "Earth becomes Terran");
-        check("gas_giant".equals(state.get("sr_jupiter").get("type")), "Jupiter becomes a Gas Giant");
-        check("gas_giant".equals(state.get("sr_saturn").get("type")), "Saturn becomes a Gas Giant");
-        check("ice_giant".equals(state.get("sr_uranus").get("type")), "Uranus becomes an Ice Giant");
-        check("ice_giant".equals(state.get("sr_neptune").get("type")), "Neptune becomes an Ice Giant");
-        check("barren".equals(state.get("sr_luna").get("type")) && (int) state.get("sr_luna").get("changes") == 0,
-            "Planets that already had a vanilla type are left alone");
+        Uni.INSTANCE.lookLike(planet, "rocky_ice");
+        check(europa.get("CloudTexture") == null, "Europa loses the cryovolcanic cloud layer, as a Rocky Ice moon has none");
+        check(new Color(100, 100, 100, 155).equals(europa.get("AtmosphereColor")) && Float.valueOf(0.25f).equals(europa.get("AtmosphereThickness")),
+            "Europa keeps the Rocky Ice atmosphere");
+        Vector3f light = (Vector3f) europa.get("LightPosition");
+        check(light.x == -10 && light.y == -2 && light.z == 1, "Europa is lit like before");
+        check(new Color(155, 155, 155, 255).equals(europa.get("IconColor")), "Europa's map icon keeps its color");
+        check(Float.valueOf(0f).equals(europa.get("Pitch")) && Float.valueOf(-20f).equals(europa.get("Tilt")), "Europa's angles come from Rocky Ice");
+        check("cryovolcanic".equals(europa.get("PlanetType")) && "Cryovolcanic".equals(europa.get("Name")),
+            "Europa is still a Cryovolcanic world");
+        check(rocky.get("LightPosition") != europa.get("LightPosition"), "The game's own Rocky Ice template is not shared or changed");
 
-        for (String id : List.of("sr_earth", "sr_jupiter", "sr_saturn", "sr_uranus", "sr_neptune")) {
-            Map<String, Object> s = state.get(id);
-            check(("graphics/planets/" + id).equals(s.get("shownTexture")), id + " keeps the Sol texture after the change");
-            check(Float.valueOf(30f).equals(s.get("shownPitch")), id + " gets the type's own pitch, not a random one");
-        }
-        check(new Color(50, 150, 255, 150).equals(state.get("sr_earth").get("shownAtmosphere")), "Earth keeps its blue atmosphere");
-        check(new Color(1, 2, 3, 4).equals(state.get("sr_jupiter").get("shownAtmosphere")),
-            "Jupiter gets the type's own atmosphere color, as in a new game");
-        check(new Color(255, 255, 255, 255).equals(state.get("sr_uranus").get("shownColor")), "No random tint is left on Uranus");
-        check("graphics/clouds/sr_clouds_swept".equals(state.get("sr_neptune").get("shownClouds")), "Neptune keeps its own clouds");
-
-        SolSystem.INSTANCE.fixPlanetTypes(sol);
-        int total = 0;
-        for (Map<String, Object> s : state.values()) total += (int) s.get("changes");
-        check(total == 5, "A second load changes nothing");
-
-        entities.remove("sr_saturn");
-        state.get("sr_earth").put("type", "US_continent");
-        SolSystem.INSTANCE.fixPlanetTypes(sol);
-        check("terran".equals(state.get("sr_earth").get("type")), "A missing planet does not stop the others");
+        Map<String, Object> titan = new HashMap<>();
+        titan.put("PlanetColor", new Color(200, 160, 240, 255));
+        PlanetSpecAPI titanSpec = spec(titan);
+        PlanetAPI titanPlanet = fake(PlanetAPI.class, (name, a) -> {
+            if (name.equals("getSpec")) return titanSpec;
+            throw unexpected(name);
+        });
+        Uni.INSTANCE.lookLike(titanPlanet, "no_such_type");
+        check(new Color(200, 160, 240, 255).equals(titan.get("PlanetColor")), "An unknown type changes nothing");
 
         System.out.println("PASS: " + checks + " planet type checks");
-    }
-
-    private static PlanetAPI planet(Map<String, Object> s) {
-        return fake(PlanetAPI.class, (name, a) -> {
-            switch (name) {
-                case "getTypeId": return s.get("type");
-                case "getName": return s.get("name");
-                case "getSpec": return s.get("spec");
-                case "changeType": {
-                    s.put("type", a[0]);
-                    s.put("changes", (int) s.get("changes") + 1);
-                    Random r = (Random) a[1];
-                    Map<String, Object> sp = new HashMap<>();
-                    sp.put("Texture", "graphics/planets/" + a[0] + ".jpg");
-                    sp.put("PlanetColor", new Color(r.nextInt(256), r.nextInt(256), r.nextInt(256), 255));
-                    sp.put("AtmosphereColor", new Color(9, 9, 9, 9));
-                    sp.put("CloudColor", new Color(9, 9, 9, 9));
-                    sp.put("Pitch", 99f);
-                    sp.put("Tilt", 99f);
-                    s.put("spec", spec(sp));
-                    return null;
-                }
-                case "applySpecChanges": {
-                    PlanetSpecAPI sp = (PlanetSpecAPI) s.get("spec");
-                    s.put("shownTexture", sp.getTexture());
-                    s.put("shownPitch", sp.getPitch());
-                    s.put("shownAtmosphere", sp.getAtmosphereColor());
-                    s.put("shownColor", sp.getPlanetColor());
-                    s.put("shownClouds", sp.getCloudTexture());
-                    return null;
-                }
-                default: throw unexpected(name);
-            }
-        });
     }
 
     /** A planet spec whose getters and setters read and write the map. */
     private static PlanetSpecAPI spec(Map<String, Object> values) {
         return fake(PlanetSpecAPI.class, (name, a) -> {
+            if (name.equals("getLightPosition")) {
+                return values.computeIfAbsent("LightPosition", k -> new Vector3f());
+            }
             if (name.startsWith("set") && a != null && a.length == 1) {
                 values.put(name.substring(3), a[0]);
                 return null;
@@ -161,7 +129,14 @@ public class PlanetTypesRegressionTest {
                 case "hashCode": return System.identityHashCode(proxy);
                 case "equals": return proxy == a[0];
                 case "toString": return type.getSimpleName();
-                default: return handler.apply(method.getName(), a);
+                default: {
+                    Object r = handler.apply(method.getName(), a);
+                    if (r == null && method.getReturnType().isPrimitive() && method.getReturnType() != void.class) {
+                        if (method.getReturnType() == boolean.class) return false;
+                        return 0f;
+                    }
+                    return r;
+                }
             }
         });
     }

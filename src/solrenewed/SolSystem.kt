@@ -159,7 +159,7 @@ object SolSystem {
     }
 
     private fun earth(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val e = Uni.planet(sys, star, "sr_earth", "Earth", VANILLA_TYPES.getValue("sr_earth"), 90f, 200f, 3800f, 230f)
+        val e = Uni.planet(sys, star, "sr_earth", "Earth", "terran", 90f, 200f, 3800f, 230f)
         styleEarth(e)
         e.customDescriptionId = "sr_earth"
         val em = Uni.market(e, "neutral", "habitable", "farmland_poor", "mild_climate", "pollution", "decivilized_subpop",
@@ -207,7 +207,7 @@ object SolSystem {
     }
 
     private fun jupiter(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val j = Uni.planet(sys, star, "sr_jupiter", "Jupiter", VANILLA_TYPES.getValue("sr_jupiter"), 150f, 540f, 7500f, 500f)
+        val j = Uni.planet(sys, star, "sr_jupiter", "Jupiter", "gas_giant", 150f, 540f, 7500f, 500f)
         j.customDescriptionId = "sr_jupiter"
         styleJupiter(j)
         j.addTag(Tags.NOT_RANDOM_MISSION_TARGET)
@@ -234,8 +234,9 @@ object SolSystem {
             "ore_abundant", "rare_ore_abundant")
         p["io"] = io
 
-        val europa = Uni.planet(sys, j, "sr_europa", "Europa", "rocky_ice", 0f, 55f, 950f, 10f)
+        val europa = Uni.planet(sys, j, "sr_europa", "Europa", "cryovolcanic", 0f, 55f, 950f, 10f)
         europa.customDescriptionId = "sr_europa"
+        Uni.lookLike(europa, "rocky_ice")
         europa.spec.setTexture(sprite("planets", "sr_europa"))
         europa.spec.setTilt(1.8f)
         europa.spec.setCloudRotation(1.5f)
@@ -275,7 +276,7 @@ object SolSystem {
     }
 
     private fun saturn(sys: StarSystemAPI, star: PlanetAPI, p: MutableMap<String, PlanetAPI>): PlanetAPI {
-        val s = Uni.planet(sys, star, "sr_saturn", "Saturn", VANILLA_TYPES.getValue("sr_saturn"), 300f, 480f, 10600f, 730f)
+        val s = Uni.planet(sys, star, "sr_saturn", "Saturn", "gas_giant", 300f, 480f, 10600f, 730f)
         s.customDescriptionId = "sr_saturn"
         styleSaturn(s)
         val sm = Uni.market(s, "neutral", "ruins_extensive", "volatiles_plentiful", "extreme_weather", "dense_atmosphere", "high_gravity")
@@ -288,8 +289,9 @@ object SolSystem {
         sys.addRingBand(s, "misc", belt, 256f, 2, Color(210, 190, 160, 150), 200f, 1040f, -110f, "ring", "A Ring")
         sys.addRingBand(s, "misc", belt, 256f, 3, Color(180, 160, 140, 150), 200f, 1240f, -125f, "ring", "Cassini Division")
 
-        val titan = Uni.planet(sys, s, "sr_titan", "Titan", "toxic_cold", 0f, 70f, 1450f, 27f)
+        val titan = Uni.planet(sys, s, "sr_titan", "Titan", "irradiated", 0f, 70f, 1450f, 27f)
         titan.customDescriptionId = "sr_titan"
+        Uni.lookLike(titan, "toxic_cold")
         titan.spec.setTexture(sprite("planets", "sr_titan"))
         titan.spec.setCloudTexture(sprite("clouds", "sr_clouds_titan"))
         titan.spec.setCloudRotation(0.2f)
@@ -307,7 +309,7 @@ object SolSystem {
     }
 
     private fun uranus(sys: StarSystemAPI, star: PlanetAPI): PlanetAPI {
-        val u = Uni.planet(sys, star, "sr_uranus", "Uranus", VANILLA_TYPES.getValue("sr_uranus"), 0f, 290f, 12700f, 980f)
+        val u = Uni.planet(sys, star, "sr_uranus", "Uranus", "ice_giant", 0f, 290f, 12700f, 980f)
         u.customDescriptionId = "sr_uranus"
         styleUranus(u)
         val um = Uni.market(u, "neutral", "poor_light", "extreme_weather", "dense_atmosphere", "toxic_atmosphere", "very_cold", "high_gravity",
@@ -318,7 +320,7 @@ object SolSystem {
     }
 
     private fun neptune(sys: StarSystemAPI, star: PlanetAPI): PlanetAPI {
-        val n = Uni.planet(sys, star, "sr_neptune", "Neptune", VANILLA_TYPES.getValue("sr_neptune"), 60f, 280f, 14000f, 1160f)
+        val n = Uni.planet(sys, star, "sr_neptune", "Neptune", "ice_giant", 60f, 280f, 14000f, 1160f)
         n.customDescriptionId = "sr_neptune"
         styleNeptune(n)
         val nm = Uni.market(n, "neutral", "dark", "very_cold", "high_gravity", "extreme_weather", "dense_atmosphere",
@@ -355,53 +357,10 @@ object SolSystem {
         return pl
     }
 
-    // ------------------------------------------------------------------ planet types
-
-    /**
-     * Vanilla planet types, with or without Unknown Skies (1.5.2). Other mods read the type id: Landlordsector read
-     * Unknown Skies' "US_continent" Earth as barren, and Unknown Skies named Jupiter an Ice Giant and Uranus and
-     * Neptune Frozen worlds that were not gas giants. The art stays Sol's own: the style functions below set it.
-     */
-    private val VANILLA_TYPES = linkedMapOf(
-        "sr_earth" to "terran",
-        "sr_jupiter" to "gas_giant",
-        "sr_saturn" to "gas_giant",
-        "sr_uranus" to "ice_giant",
-        "sr_neptune" to "ice_giant",
-    )
-
-    /**
-     * Gives Sol's planets in a save from before 1.5.2 their vanilla type and puts Sol's art back on them.
-     * Called on every game load; does nothing once the types match.
-     */
-    fun fixPlanetTypes(sys: StarSystemAPI) {
-        for ((id, type) in VANILLA_TYPES) {
-            val planet = sys.getEntityById(id) as? PlanetAPI ?: continue
-            if (planet.typeId == type) continue
-            val template = Global.getSettings().allPlanetSpecs.firstOrNull { it.planetType == type } ?: continue
-            val old = planet.typeId
-            planet.changeType(type, Random(0))
-            if (planet.typeId != type) {
-                log.warn("[SolRenewed] Could not change ${planet.name} from $old to $type")
-                continue
-            }
-            // changeType picks a random color, tilt and pitch; a new game uses the type's own values.
-            val spec = planet.spec
-            spec.setPlanetColor(template.planetColor)
-            spec.setAtmosphereColor(template.atmosphereColor)
-            spec.setCloudColor(template.cloudColor)
-            spec.setTilt(template.tilt)
-            spec.setPitch(template.pitch)
-            when (id) {
-                "sr_earth" -> styleEarth(planet)
-                "sr_jupiter" -> styleJupiter(planet)
-                "sr_saturn" -> styleSaturn(planet)
-                "sr_uranus" -> styleUranus(planet)
-                "sr_neptune" -> styleNeptune(planet)
-            }
-            log.info("[SolRenewed] ${planet.name}: planet type $old -> $type")
-        }
-    }
+    // ------------------------------------------------------------------ planet art
+    // Planet types are vanilla ones, with or without Unknown Skies (1.5.2): other mods, Landlordsector among them,
+    // read the type id. Europa (Cryovolcanic) and Titan (Irradiated) bend real-world lore for variety (author,
+    // 2026-12-11) and keep the look of their old types through Uni.lookLike. The art below is Sol's own.
 
     private fun styleEarth(e: PlanetAPI) {
         e.spec.setTexture(sprite("planets", "sr_earth"))
